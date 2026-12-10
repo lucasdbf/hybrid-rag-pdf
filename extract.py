@@ -6,8 +6,9 @@ def extract_text(pdf_path):
         return "\n".join(page.get_text() for page in pdf)
 
 
+# chunk_size 500 chars ~ 128 tokens, the max input of the embedding model
 # PDFs have no markdown headers, so we use size-based chunking with overlap
-def chunk_by_char(text, chunk_size=1000, chunk_overlap=100):
+def chunk_by_char(text, chunk_size=500, chunk_overlap=50):
     chunks = []
     start_idx = 0
     while start_idx < len(text):
@@ -19,5 +20,5 @@ def chunk_by_char(text, chunk_size=1000, chunk_overlap=100):
 
 if __name__ == "__main__":
     chunks = chunk_by_char(extract_text("doc.pdf"))
-    assert chunks and all(len(c) <= 1000 for c in chunks)
+    assert chunks and all(len(c) <= 500 for c in chunks)
     print(len(chunks), "chunks\n", chunks[10][:200])

@@ -1,25 +1,16 @@
 import pickle
 
 import numpy as np
-import voyageai
-from dotenv import load_dotenv
+from fastembed import TextEmbedding
 
-load_dotenv()
-client = voyageai.Client()
-
-
-def generate_embedding(text, model="voyage-3-large", input_type="query"):
-    """Accepts a string or a list of strings (Voyage allows up to 128 per call)."""
-    is_list = isinstance(text, list)
-    result = client.embed(text if is_list else [text], model=model, input_type=input_type)
-    return result.embeddings if is_list else result.embeddings[0]
+# runs locally (downloads the model on first use); no API key needed
+model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
 
 
-def generate_embeddings_in_batches(texts, batch_size=128):
-    embeddings = []
-    for i in range(0, len(texts), batch_size):
-        embeddings += generate_embedding(texts[i : i + batch_size], input_type="document")
-    return embeddings
+def generate_embedding(text):
+    """Accepts a string or a list of strings."""
+    embeddings = [e.tolist() for e in model.embed([text] if isinstance(text, str) else text)]
+    return embeddings[0] if isinstance(text, str) else embeddings
 
 
 class VectorIndex:
@@ -32,7 +23,7 @@ class VectorIndex:
         self.documents.append(document)
 
     def add_document(self, document):
-        self.add_vector(generate_embedding(document["content"], input_type="document"), document)
+        self.add_vector(generate_embedding(document["content"]), document)
 
     def search(self, query, k=1):
         """query is a text or an embedding. Returns [(document, cosine_distance)], closest first."""
@@ -42,7 +33,7 @@ class VectorIndex:
             return []
         m = np.array(self.vectors)
         q = np.array(query)
-        # cosine distance = 1 - cosine similarity (Voyage vectors are already normalized)
+        # cosine distance = 1 - cosine similarity (norms are divided out, so normalization is not required)
         distances = 1 - (m @ q) / (np.linalg.norm(m, axis=1) * np.linalg.norm(q))
         return [(self.documents[i], float(distances[i])) for i in np.argsort(distances)[:k]]
 
@@ -60,7 +51,7 @@ class VectorIndex:
 
 def build_index(chunks, path="vector_index.pkl"):
     index = VectorIndex()
-    for embedding, chunk in zip(generate_embeddings_in_batches(chunks), chunks):
+    for embedding, chunk in zip(generate_embedding(chunks), chunks):
         index.add_vector(embedding, {"content": chunk})
     index.save(path)
     return index
