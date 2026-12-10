@@ -1,8 +1,17 @@
+# Segredos e configuração local
 .env
-.claude/settings.local.json
+.claude/
+
+# Ambiente virtual e caches do Python
 .venv/
 __pycache__/
-*.npz
-*.json.cache
+*.pyc
+
+# Dados do usuário e arquivos gerados pelo build_index.py
 doc.pdf
 *.pkl
+
+# Arquivos de editor e sistema
+.idea/
+.vscode/
+.DS_Store
