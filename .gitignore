@@ -5,3 +5,4 @@ __pycache__/
 *.npz
 *.json.cache
 doc.pdf
+*.pkl
