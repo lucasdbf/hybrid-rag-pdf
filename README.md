@@ -54,11 +54,40 @@ No Windows, troque `.venv/bin/` por `.venv\Scripts\`.
 
 Sem argumentos, o `ask.py` pede a pergunta no terminal.
 
+### Exemplo
+
+Pergunta em português sobre um PDF em inglês (um livro de 908 páginas sobre agentes de IA):
+
+```
+$ .venv/bin/python ask.py "o que é dynamic endpointing?"
+
+**Dynamic endpointing** é um método de detecção de fim de fala em que o tempo de espera – ou "silêncio" – não é fixo.
+
+- Em vez de usar o mesmo intervalo de pausa para todos os usuários (como acontece no *fixed endpointing*), o sistema ajusta esse intervalo conforme **a velocidade com que a pessoa está falando** e **o que ela já disse**.
+- Ele combina a rapidez da fala com o sentido das palavras para decidir qual é o tempo de espera adequado naquele momento.
+
+Em resumo, "dynamic" significa *mutável*: o tempo de espera muda dinamicamente de acordo com o ritmo e o conteúdo da fala do usuário, ao contrário de um timer estático que trata todos da mesma forma.
+```
+
+O trecho recuperado do PDF que sustenta a resposta:
+
+> *Dynamic endpointing is a way of doing endpointing where the waiting time is not fixed. The system changes the waiting time based on how the current user is speaking and what the user has said so far.*
+
 Observações:
 - Na primeira execução o `fastembed` baixa o modelo de embeddings (cerca de 220 MB). Depois disso, tudo roda localmente.
 - Indexar um PDF de ~900 páginas leva cerca de 1 a 2 minutos na CPU.
 - Se trocar o PDF, o modelo ou o tamanho dos chunks, rode o `build_index.py` de novo.
 - O modelo de embeddings é multilíngue, então dá para perguntar em português sobre um documento em inglês.
+
+## Decisões técnicas
+
+- **Busca híbrida (semântica + BM25).** A busca semântica entende o sentido da pergunta, mas pode falhar em termos exatos, como IDs e nomes técnicos, e retornar trechos só "parecidos". O BM25 acerta justamente esses termos raros. Rodar os dois e unir os resultados cobre os dois casos.
+- **RRF em vez de somar as notas.** A distância de cosseno e a nota do BM25 estão em escalas diferentes, então não dá para somá-las ou compará-las direto. O RRF usa só a posição de cada chunk em cada ranking (`1 / (k + posição)`, com `k = 60`), e quem aparece bem nos dois rankings sobe. Cada índice contribui com seus 20 melhores resultados.
+- **Embeddings locais e multilíngues.** O `fastembed` roda na CPU, sem API, sem custo e sem limite de requisições. O modelo multilíngue permite perguntar em português sobre um documento em inglês.
+- **Chunks de 500 caracteres com overlap de 50.** O PDF não tem cabeçalhos Markdown, então o chunking por estrutura não se aplica, e o por tamanho funciona com qualquer texto. O valor de 500 caracteres (cerca de 128 tokens) é o limite de entrada do modelo de embeddings: chunks maiores teriam o final ignorado. O overlap evita perder o contexto nas bordas.
+- **Tokenização do BM25 preserva hífens.** Termos como `INC-2023-Q4-011` ficam como um único token, em vez de virarem pedaços comuns que aparecem em todo lugar.
+- **`VectorIndex` próprio com numpy.** Para um PDF, calcular a distância contra todos os vetores é rápido o bastante, e evita depender de um banco vetorial externo. `VectorIndex` e `BM25Index` têm a mesma interface (`add_document` e `search`), então o `Retriever` aceita qualquer índice novo sem mudanças.
+- **Prompt com instrução restritiva.** O prompt final separa pergunta e trechos com tags e pede para responder usando apenas os trechos, o que reduz respostas inventadas.
 
 ## Sobre a LLM: Groq
 
