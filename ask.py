@@ -18,7 +18,7 @@ prompt = build_prompt(question, results)
 
 load_dotenv()
 response = Groq().chat.completions.create(  # reads GROQ_API_KEY from .env
-    model="llama-3.3-70b-versatile",
+    model="openai/gpt-oss-120b",
     messages=[{"role": "user", "content": prompt}],
 )
 print(response.choices[0].message.content)

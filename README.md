@@ -62,7 +62,7 @@ Observações:
 
 ## Sobre a LLM: Groq
 
-A resposta final é gerada pela **API da Groq** (modelo `llama-3.3-70b-versatile`), e não pela API da Anthropic, porque a Groq oferece uma chave gratuita. O código de geração está no fim do `ask.py` e pode ser trocado por outro provedor com poucas linhas.
+A resposta final é gerada pela **API da Groq** (modelo `openai/gpt-oss-120b`), e não pela API da Anthropic, porque a Groq oferece uma chave gratuita. O código de geração está no fim do `ask.py` e pode ser trocado por outro provedor com poucas linhas.
 
 Os embeddings não usam nenhuma API: são gerados localmente pelo modelo `paraphrase-multilingual-MiniLM-L12-v2`.
 
